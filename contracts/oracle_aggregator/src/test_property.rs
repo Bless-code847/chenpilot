@@ -259,12 +259,15 @@ fn invariant_insufficient_quorum_weight_fails_safely() {
 fn property_normalize_checked_exact_and_bounded() {
     let env = Env::default();
 
-    let cases: [(i128, u32, u32, i128); 5] = [
+    let cases: [(i128, u32, u32, i128); 8] = [
         (1_000_000, 6, 8, 100_000_000),
         (100_000_000, 8, 8, 100_000_000),
-        (12_345, 2, 0, 123),           // scaling down truncates toward zero
+        (12_300, 2, 0, 123),           // exact scaling down
+        (12_399, 2, 0, 123),           // positive remainder truncates toward zero
+        (-12_399, 2, 0, -123),         // negative remainder also truncates toward zero
         (1, 0, 6, 1_000_000),          // scaling up is exact
-        (50_000_000_000_000_000_000, 18, 8, 50_000_000),
+        (50_000_000_000_000_000_000, 18, 8, 5_000_000_000),
+        (99, 2, 0, 0),                 // loss below one target-scale unit
     ];
 
     for (price, from_dec, to_dec, expected) in cases.iter() {

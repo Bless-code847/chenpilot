@@ -52,15 +52,18 @@ pub enum RelayError {
     ConflictingProof = 9,
     /// `min_confirmations` must be between 1 and `MAX_MERKLE_PROOF_DEPTH`.
     InvalidConfirmationRequirement = 10,
+    /// Recovery header does not hash to the retained checkpoint hash.
+    InvalidRecoveryCheckpoint = 11,
 }
 
-// TTL for claimed transaction records: ~30 days (6_048_000 ledgers at 5s/ledger)
+// TTL target for claimed transaction records: ~350 days at 5s/ledger.
 // Keeps transaction history available for audit while allowing old records to expire
 const CLAIMED_TX_TTL_LEDGERS: u32 = 6_048_000;
 
-// TTL for tracked headers: ~60 days (12_096_000 ledgers at 5s/ledger) — long
+// TTL target for tracked headers: ~700 days at 5s/ledger — long
 // enough to outlive CLAIMED_TX_TTL_LEDGERS so a claimed tx's header record
-// doesn't expire before the claim record itself does.
+// doesn't expire before the claim record itself does. Soroban caps the
+// effective TTL at the network's max_entry_ttl.
 const HEADER_TTL_LEDGERS: u32 = 12_096_000;
 
 /// A Bitcoin Merkle path cannot have more than 32 levels for a u32 tx index.
@@ -89,10 +92,10 @@ const DEFAULT_MAX_SAFE_REORG_DEPTH: u32 = 6;
 /// `verify_and_claim` and `RelayError::StaleProof`.
 const DEFAULT_MAX_STALE_DEPTH: u32 = 144; // ~1 day of blocks at ~10 min/block
 
-/// TTL-extension threshold (in ledgers) passed to `extend_ttl`: only
-/// extend if the entry's remaining TTL is already below this. Matches the
-/// `100`-ledger threshold `core_vault` uses for its own TTL-extended keys.
-const TTL_EXTEND_THRESHOLD: u32 = 100;
+/// Extend before the entry's remaining TTL falls below one million ledgers.
+/// This is deliberately above Soroban's default persistent TTL, so a fresh
+/// entry is extended to its configured lifetime on the initial write too.
+const TTL_EXTEND_THRESHOLD: u32 = 1_000_000;
 
 /// `Persistent` only exposes `set()` + a separate `extend_ttl()` — there is
 /// no single `set_with_ttl` call in this SDK version. Small helper so the
@@ -533,6 +536,52 @@ impl BtcRelayContract {
         env.storage()
             .instance()
             .set(&DataKey::Checkpoint, &Checkpoint { block_hash, height });
+    }
+
+    /// Re-anchor the retained checkpoint after persistent ancestry expires.
+    /// The supplied header must hash to the checkpoint already retained in
+    /// instance storage and satisfy proof of work. The record becomes a new
+    /// ancestry boundary; expired history is not inspected or reconstructed.
+    /// Admin only; callers must independently verify the header before
+    /// authorizing recovery. This can also be used to explicitly truncate
+    /// available ancestry.
+    pub fn recover_checkpoint(env: Env, header: Bytes) {
+        let config: Config = env
+            .storage()
+            .instance()
+            .get(&DataKey::Config)
+            .unwrap_or_else(|| fail(&env, FailureReason::NotInitialized));
+        config.admin.require_auth();
+
+        let checkpoint: Checkpoint = env
+            .storage()
+            .instance()
+            .get(&DataKey::Checkpoint)
+            .unwrap_or_else(|| fail(&env, FailureReason::NotInitialized));
+        let key = DataKey::Header(checkpoint.block_hash.clone());
+        if header.len() != MAX_BLOCK_HEADER_BYTES {
+            fail(&env, FailureReason::InvalidBlockHeaderLength);
+        }
+
+        let crypto = BtcCryptoClient::new(&env, &config.crypto_contract);
+        let block_hash = crypto.double_sha256(&header);
+        if block_hash != checkpoint.block_hash {
+            env.panic_with_error(RelayError::InvalidRecoveryCheckpoint);
+        }
+        let target = crypto.extract_target(&header);
+        if !crypto.hash_meets_target(&block_hash, &target) {
+            fail(&env, FailureReason::ProofOfWorkCheckFailed);
+        }
+
+        let record = HeaderRecord {
+            block_hash: checkpoint.block_hash.clone(),
+            // Recovery re-anchors only the retained tip, not expired ancestry.
+            prev_block_hash: checkpoint.block_hash.clone(),
+            height: checkpoint.height,
+            header_timestamp: header_timestamp(&header),
+            on_canonical_chain: true,
+        };
+        persist_with_ttl(&env, &key, &record, HEADER_TTL_LEDGERS);
     }
 
     /// Configure the safety window used by `submit_header`'s reorg

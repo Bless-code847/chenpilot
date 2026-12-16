@@ -58,7 +58,6 @@
     [],
     [],
     [],
-    [],
     []
   ],
   "ledger": {
@@ -252,7 +251,93 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "Header"
+                },
+                {
+                  "bytes": "01955921f1f8225a2488dfe925c8b370ff55e6f2b40731e9c2319c6e1c096d42"
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "Header"
+                    },
+                    {
+                      "bytes": "01955921f1f8225a2488dfe925c8b370ff55e6f2b40731e9c2319c6e1c096d42"
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "map": [
+                    {
+                      "key": {
+                        "symbol": "block_hash"
+                      },
+                      "val": {
+                        "bytes": "01955921f1f8225a2488dfe925c8b370ff55e6f2b40731e9c2319c6e1c096d42"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "header_timestamp"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "height"
+                      },
+                      "val": {
+                        "u32": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "on_canonical_chain"
+                      },
+                      "val": {
+                        "bool": false
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "prev_block_hash"
+                      },
+                      "val": {
+                        "bytes": "4a1c8a11b524d45917c68a36e8be0db52134e76de237afed3ec6df38f1c7e7b3"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          6311999
         ]
       ],
       [
@@ -338,7 +423,7 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
         ]
       ],
       [
@@ -351,7 +436,7 @@
                   "symbol": "Header"
                 },
                 {
-                  "bytes": "1b0c67ed6d7a93371f85463151546824107287b90b0f1ccf0386d519e4c2ef3c"
+                  "bytes": "1c14d08cf6b14d4cd887782918dc3023dfa7d8030bdb21471367ec21922b3311"
                 }
               ]
             },
@@ -371,7 +456,7 @@
                       "symbol": "Header"
                     },
                     {
-                      "bytes": "1b0c67ed6d7a93371f85463151546824107287b90b0f1ccf0386d519e4c2ef3c"
+                      "bytes": "1c14d08cf6b14d4cd887782918dc3023dfa7d8030bdb21471367ec21922b3311"
                     }
                   ]
                 },
@@ -383,7 +468,7 @@
                         "symbol": "block_hash"
                       },
                       "val": {
-                        "bytes": "1b0c67ed6d7a93371f85463151546824107287b90b0f1ccf0386d519e4c2ef3c"
+                        "bytes": "1c14d08cf6b14d4cd887782918dc3023dfa7d8030bdb21471367ec21922b3311"
                       }
                     },
                     {
@@ -399,7 +484,7 @@
                         "symbol": "height"
                       },
                       "val": {
-                        "u32": 2
+                        "u32": 3
                       }
                     },
                     {
@@ -415,7 +500,7 @@
                         "symbol": "prev_block_hash"
                       },
                       "val": {
-                        "bytes": "3d7be04fd8091e43a743680514de6bc551de3646c1df727ba5fda995924cf22c"
+                        "bytes": "01955921f1f8225a2488dfe925c8b370ff55e6f2b40731e9c2319c6e1c096d42"
                       }
                     }
                   ]
@@ -424,7 +509,7 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
         ]
       ],
       [
@@ -510,7 +595,7 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
         ]
       ],
       [
@@ -596,7 +681,7 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
         ]
       ],
       [
@@ -609,7 +694,7 @@
                   "symbol": "Header"
                 },
                 {
-                  "bytes": "3d7be04fd8091e43a743680514de6bc551de3646c1df727ba5fda995924cf22c"
+                  "bytes": "38cd4a69d8c07a1bbd22027db2c559ee15d97b8a61a2279a7f43d165a78fa46c"
                 }
               ]
             },
@@ -629,7 +714,7 @@
                       "symbol": "Header"
                     },
                     {
-                      "bytes": "3d7be04fd8091e43a743680514de6bc551de3646c1df727ba5fda995924cf22c"
+                      "bytes": "38cd4a69d8c07a1bbd22027db2c559ee15d97b8a61a2279a7f43d165a78fa46c"
                     }
                   ]
                 },
@@ -641,93 +726,7 @@
                         "symbol": "block_hash"
                       },
                       "val": {
-                        "bytes": "3d7be04fd8091e43a743680514de6bc551de3646c1df727ba5fda995924cf22c"
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "header_timestamp"
-                      },
-                      "val": {
-                        "u64": 0
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "height"
-                      },
-                      "val": {
-                        "u32": 1
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "on_canonical_chain"
-                      },
-                      "val": {
-                        "bool": false
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "prev_block_hash"
-                      },
-                      "val": {
-                        "bytes": "0000000000000000000000000000000000000000000000000000000000000000"
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "ext": "v0"
-          },
-          4095
-        ]
-      ],
-      [
-        {
-          "contract_data": {
-            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-            "key": {
-              "vec": [
-                {
-                  "symbol": "Header"
-                },
-                {
-                  "bytes": "3e33ac6f310dfe4b4df836d51dedc18b623062a5ff5fa9d098443b5ea2dee348"
-                }
-              ]
-            },
-            "durability": "persistent"
-          }
-        },
-        [
-          {
-            "last_modified_ledger_seq": 0,
-            "data": {
-              "contract_data": {
-                "ext": "v0",
-                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-                "key": {
-                  "vec": [
-                    {
-                      "symbol": "Header"
-                    },
-                    {
-                      "bytes": "3e33ac6f310dfe4b4df836d51dedc18b623062a5ff5fa9d098443b5ea2dee348"
-                    }
-                  ]
-                },
-                "durability": "persistent",
-                "val": {
-                  "map": [
-                    {
-                      "key": {
-                        "symbol": "block_hash"
-                      },
-                      "val": {
-                        "bytes": "3e33ac6f310dfe4b4df836d51dedc18b623062a5ff5fa9d098443b5ea2dee348"
+                        "bytes": "38cd4a69d8c07a1bbd22027db2c559ee15d97b8a61a2279a7f43d165a78fa46c"
                       }
                     },
                     {
@@ -759,7 +758,7 @@
                         "symbol": "prev_block_hash"
                       },
                       "val": {
-                        "bytes": "669f996b4e3a579d263bd4448e8f9ca0f56f94333dc3d351b67a9ad2a0f864af"
+                        "bytes": "1c14d08cf6b14d4cd887782918dc3023dfa7d8030bdb21471367ec21922b3311"
                       }
                     }
                   ]
@@ -768,7 +767,7 @@
             },
             "ext": "v0"
           },
-          4095
+          6311999
         ]
       ],
       [
@@ -854,93 +853,7 @@
             },
             "ext": "v0"
           },
-          4095
-        ]
-      ],
-      [
-        {
-          "contract_data": {
-            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-            "key": {
-              "vec": [
-                {
-                  "symbol": "Header"
-                },
-                {
-                  "bytes": "669f996b4e3a579d263bd4448e8f9ca0f56f94333dc3d351b67a9ad2a0f864af"
-                }
-              ]
-            },
-            "durability": "persistent"
-          }
-        },
-        [
-          {
-            "last_modified_ledger_seq": 0,
-            "data": {
-              "contract_data": {
-                "ext": "v0",
-                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-                "key": {
-                  "vec": [
-                    {
-                      "symbol": "Header"
-                    },
-                    {
-                      "bytes": "669f996b4e3a579d263bd4448e8f9ca0f56f94333dc3d351b67a9ad2a0f864af"
-                    }
-                  ]
-                },
-                "durability": "persistent",
-                "val": {
-                  "map": [
-                    {
-                      "key": {
-                        "symbol": "block_hash"
-                      },
-                      "val": {
-                        "bytes": "669f996b4e3a579d263bd4448e8f9ca0f56f94333dc3d351b67a9ad2a0f864af"
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "header_timestamp"
-                      },
-                      "val": {
-                        "u64": 0
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "height"
-                      },
-                      "val": {
-                        "u32": 3
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "on_canonical_chain"
-                      },
-                      "val": {
-                        "bool": false
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "prev_block_hash"
-                      },
-                      "val": {
-                        "bytes": "1b0c67ed6d7a93371f85463151546824107287b90b0f1ccf0386d519e4c2ef3c"
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "ext": "v0"
-          },
-          4095
+          6311999
         ]
       ],
       [
@@ -1148,7 +1061,7 @@
                     "symbol": "rejected_hash"
                   },
                   "val": {
-                    "bytes": "04471cfef5f7e8dc6c3ffef2305ba9c8af4556fea0bebefcc01e399c08032553"
+                    "bytes": "100a19c66eac19a45ab152dd7ab7e326394d652deb3d442e9ca8ca95cadbcf9f"
                   }
                 },
                 {

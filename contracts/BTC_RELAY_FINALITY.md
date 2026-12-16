@@ -121,6 +121,48 @@ Soroban invocations are atomic — nothing persists from that call, not even
 the `EvtReorgRejected` event that's published immediately before the panic.
 A caller/indexer observes this only as the transaction failing.
 
+The boundary is inclusive: a reorg that displaces exactly
+`max_safe_reorg_depth` canonical headers is accepted; one that displaces one
+more is rejected. At a configured depth of 2, tests cover forks at depth 1
+and 2 as accepted and depths 3 and 4 as rejected. A rejected reorg leaves the
+old checkpoint canonical and unchanged. This policy is height-based and does
+not change Bitcoin's cumulative-work chain-selection semantics.
+
+### Recovery after persistent header expiry
+
+Header records are persistent and TTL-limited to a configured target of
+12,096,000 ledgers (about 700 days at 5 seconds per ledger), subject to the
+network's `max_entry_ttl`; the current checkpoint is retained in instance
+storage. The relay extends each new persistent record beyond Soroban's
+default TTL at write time. If older header records expire while the contract
+instance and its checkpoint remain available, an admin can call
+`recover_checkpoint(header)` to explicitly re-anchor the retained tip. The
+entrypoint does not inspect ancestry to detect expiry: touching an archived
+Soroban key aborts the invocation, so the operator invokes recovery based on
+off-chain state monitoring:
+
+- The supplied 80-byte header must hash exactly to the retained checkpoint
+  hash and pass the relay's proof-of-work check. The entrypoint cannot choose
+  a different hash or height.
+- The checkpoint is restored with itself as its parent. Expired ancestry is
+  not reconstructed or treated as verified. New headers may extend this
+  anchor; a header referring to an unknown parent still fails with
+  `RelayError::UnknownParentHeader`.
+- If Soroban has archived the checkpoint's own persistent record, the
+  operator must restore that entry with the normal Soroban
+  `RestoreFootprintOp` before calling `recover_checkpoint`. The configured
+  `btc_relay_crypto` contract instance must also be available for hash and
+  proof-of-work validation. If the instance checkpoint itself has expired,
+  this entrypoint cannot recover it; deploy and initialize against an
+  independently verified checkpoint instead.
+
+This is an additive, admin-only API. It does not change `submit_header`,
+`verify_and_claim`, or the opt-in behavior of callers that do not submit
+headers. It can also be used to deliberately truncate still-available
+ancestry. Re-anchoring makes all pre-anchor history unavailable for future
+reorg walks; operators must independently verify the supplied header before
+authorizing recovery.
+
 ### Duplicate proof delivery (idempotent re-delivery)
 
 `verify_and_claim` is idempotent for an **identical** re-delivery of a proof

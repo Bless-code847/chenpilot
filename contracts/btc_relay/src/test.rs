@@ -2,7 +2,7 @@
 
 use super::*;
 use soroban_sdk::{
-    testutils::{storage::Persistent as _, Address as _},
+    testutils::{storage::Persistent as _, Address as _, Ledger as _},
     Bytes, BytesN, Env, Vec,
 };
 
@@ -622,6 +622,48 @@ fn test_shallow_reorg_is_applied_and_orphans_the_old_branch() {
 }
 
 #[test]
+fn test_reorg_at_safe_depth_boundary_is_accepted() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = setup_with_chain(&env, 1, 2);
+
+    let (a1, _) = extend_chain(&env, &client, &genesis_hash(&env), 0, 1, 10);
+    let (a2, _) = extend_chain(&env, &client, &a1, 1, 1, 11);
+    let (a3, _) = extend_chain(&env, &client, &a2, 2, 1, 12);
+    let (a_tip, _) = extend_chain(&env, &client, &a3, 3, 1, 13);
+
+    // Fork at height 2, exactly two canonical blocks behind the height-4
+    // checkpoint. The competing branch must exceed the old tip to trigger
+    // the reorg, but the displaced depth is exactly the configured limit.
+    let (b_tip, b_height) = extend_chain(&env, &client, &a2, 2, 3, 100);
+    let checkpoint = client.get_checkpoint().unwrap();
+    assert_eq!(checkpoint.block_hash, b_tip);
+    assert_eq!(checkpoint.height, b_height);
+    assert!(client.is_block_orphaned(&a3));
+    assert!(client.is_block_orphaned(&a_tip));
+}
+
+#[test]
+fn test_reorg_below_safe_depth_boundary_is_accepted() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = setup_with_chain(&env, 1, 2);
+
+    let (a1, _) = extend_chain(&env, &client, &genesis_hash(&env), 0, 1, 20);
+    let (a2, _) = extend_chain(&env, &client, &a1, 1, 1, 21);
+    let (a3, _) = extend_chain(&env, &client, &a2, 2, 1, 22);
+    let (a_tip, _) = extend_chain(&env, &client, &a3, 3, 1, 23);
+
+    // Fork at height 3, one block behind the checkpoint, below the limit of 2.
+    let (b_tip, b_height) = extend_chain(&env, &client, &a3, 3, 2, 110);
+    let checkpoint = client.get_checkpoint().unwrap();
+    assert_eq!(checkpoint.block_hash, b_tip);
+    assert_eq!(checkpoint.height, b_height);
+    assert!(client.is_block_orphaned(&a_tip));
+    assert!(!client.is_block_orphaned(&a3));
+}
+
+#[test]
 fn test_reorg_orphans_original_claim_block_and_blocks_further_claims_on_it() {
     let env = Env::default();
     env.mock_all_auths();
@@ -715,13 +757,13 @@ fn test_reorg_beyond_safety_depth_is_rejected() {
     let client = setup_with_chain(&env, 1, 2);
 
     // Branch A: genesis -> A1 -> A2 -> A3 -> A4 (tip height 4).
-    extend_chain(&env, &client, &genesis_hash(&env), 0, 4, 1);
+    let (a1_hash, _) = extend_chain(&env, &client, &genesis_hash(&env), 0, 1, 1);
+    extend_chain(&env, &client, &a1_hash, 1, 3, 2);
 
-    // Branch B forks at genesis (4 blocks behind the tip) and would need
-    // to be longer than A to overtake — submit 5 to make it the new tip
-    // by height, forcing submit_header to walk back to the fork point,
-    // which is deeper than max_safe_reorg_depth=2.
-    extend_chain(&env, &client, &genesis_hash(&env), 0, 5, 200);
+    // Branch B forks at A1, three displaced blocks behind the tip: exactly
+    // one beyond the configured limit. Its fifth-height header triggers the
+    // reorg check and must be rejected.
+    extend_chain(&env, &client, &a1_hash, 1, 4, 200);
 }
 
 #[test]
@@ -763,6 +805,80 @@ fn test_reorg_beyond_safety_depth_leaves_checkpoint_unchanged() {
     let cp = client.get_checkpoint().unwrap();
     assert_eq!(cp.block_hash, a_tip_hash);
     assert_eq!(cp.height, a_tip_height);
+}
+
+#[test]
+fn test_checkpoint_recovery_after_ancestor_expiry_reanchors_retained_tip() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|ledger| {
+        ledger.sequence_number = 100;
+        ledger.max_entry_ttl = HEADER_TTL_LEDGERS * 3;
+    });
+    let client = setup_with_chain(&env, 1, 6);
+
+    let genesis = genesis_hash(&env);
+    let a1_header = make_header_with_prev(
+        &env,
+        &BytesN::from_array(&env, &[31u8; 32]),
+        &genesis,
+    );
+    let a1_hash = client.submit_header(&a1_header, &1u32);
+    let a2_header = make_header_with_prev(
+        &env,
+        &BytesN::from_array(&env, &[32u8; 32]),
+        &a1_hash,
+    );
+    let a2_hash = client.submit_header(&a2_header, &2u32);
+    let crypto_id = client.get_config().crypto_contract;
+
+    // Keep both contract instances and the current checkpoint header alive
+    // while allowing older ancestry records to reach their persistent TTL.
+    env.as_contract(&client.address, || {
+        env.storage()
+            .instance()
+            .extend_ttl(HEADER_TTL_LEDGERS * 2, HEADER_TTL_LEDGERS * 3);
+    });
+    env.as_contract(&crypto_id, || {
+        env.storage()
+            .instance()
+            .extend_ttl(HEADER_TTL_LEDGERS * 2, HEADER_TTL_LEDGERS * 3);
+    });
+    env.ledger().set_sequence_number(100 + HEADER_TTL_LEDGERS - 10);
+    env.as_contract(&client.address, || {
+        env.storage().persistent().extend_ttl(
+            &DataKey::Header(a2_hash.clone()),
+            HEADER_TTL_LEDGERS,
+            HEADER_TTL_LEDGERS,
+        );
+    });
+    env.ledger()
+        .set_sequence_number(100 + HEADER_TTL_LEDGERS + 1);
+
+    let wrong_header = make_header_with_prev(
+        &env,
+        &BytesN::from_array(&env, &[33u8; 32]),
+        &genesis,
+    );
+    assert!(client.try_recover_checkpoint(&wrong_header).is_err());
+
+    client.recover_checkpoint(&a2_header);
+    let recovered = client.get_header(&a2_hash).unwrap();
+    assert_eq!(recovered.prev_block_hash, a2_hash);
+    assert!(recovered.on_canonical_chain);
+
+    let unverified_parent = BytesN::from_array(&env, &[0xceu8; 32]);
+    let unverified_header = make_header_with_prev(
+        &env,
+        &BytesN::from_array(&env, &[34u8; 32]),
+        &unverified_parent,
+    );
+    assert!(client.try_submit_header(&unverified_header, &3u32).is_err());
+
+    let (new_tip, _) = extend_chain(&env, &client, &a2_hash, 2, 1, 120);
+    let checkpoint = client.get_checkpoint().unwrap();
+    assert_eq!(checkpoint.block_hash, new_tip);
+    assert_eq!(checkpoint.height, 3);
 }
 
 #[test]
