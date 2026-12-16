@@ -56,6 +56,13 @@ set small enough to audit by hand.
    silently wrapping. Scaling up is exact; scaling down truncates toward
    zero, the same deterministic, bounded (<1 unit) rounding convention
    `liquidity_vault::normalize_price` already uses elsewhere in this repo.
+  For example, `12_399` at 2 decimals becomes `123` at 0 decimals, while
+  `-12_399` becomes `-123`; no rounding away from zero or rounding to the
+  nearest unit is performed. A positive input smaller than the divisor may
+  normalize to zero and is rejected as invalid rather than promoted to 1.
+  The contract normalizes using each returned `SourceReading.decimals` and
+  reports the final median at `output_decimals`; existing source and result
+  APIs are unchanged.
 4. **Quorum check #1.** The set of fresh, valid, normalized readings must
    meet both `min_quorum_sources` (count) and `min_quorum_weight_bps`
    (weight) — otherwise `InsufficientQuorum` / `InsufficientQuorumWeight`.
@@ -94,8 +101,8 @@ it can react to (e.g. pause deposits, widen its own circuit breaker).
 
 - `src/test.rs` — governance flows (init, add/update/remove source,
   duplicate/invalid-weight rejection) and aggregation happy paths,
-  including a source that always panics (`RevertingSource`) to demonstrate
-  fault isolation.
+  including mixed 6/8/10-decimal readings with a sub-unit remainder and a
+  source that always panics (`RevertingSource`) to demonstrate fault isolation.
 - `src/test_property.rs` — property/invariant coverage per
   `docs/PROPERTY_TESTING.md`:
   - **Byzantine sources**: a minority Byzantine source (in weight) cannot
@@ -106,10 +113,11 @@ it can react to (e.g. pause deposits, widen its own circuit breaker).
     relative to `max_staleness_seconds`, independent of price agreement.
   - **Boundary deviations**: a source exactly at `max_deviation_bps` is
     included; one basis point beyond it is excluded.
-  - **Decimal normalization**: exactness when scaling up, bounded rounding
-    when scaling down, a no-op fast path when unchanged, and an explicit
-    panic (never a wrapped/overflowed value) on a decimals configuration
-    that would overflow `i128`.
+  - **Decimal normalization**: mixed-scale aggregation, exactness when
+    scaling up or down, positive and negative truncation toward zero,
+    precision loss below one target unit, a no-op fast path when unchanged,
+    and an explicit panic (never a wrapped/overflowed value) on a decimals
+    configuration that would overflow `i128`.
 
 Run with:
 

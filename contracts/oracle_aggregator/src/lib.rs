@@ -589,7 +589,7 @@ fn weighted_median(env: &Env, readings: &Vec<WeightedReading>) -> i128 {
 
 /// The core aggregation algorithm. See the module doc comment for the
 /// two-pass quorum/median/deviation rationale.
-fn compute_aggregate(env: &Env, config: &AggregateConfig, sources: &Vec<SourceInfo>) -> AggregateResult {
+fn compute_aggregate(env: &Env, config: &AggregateConfig, sources: &Vec<Address>) -> AggregateResult {
     let current_time = env.ledger().timestamp();
 
     let mut fresh: Vec<WeightedReading> = Vec::new(env);

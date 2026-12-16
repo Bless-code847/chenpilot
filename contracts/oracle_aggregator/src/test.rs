@@ -30,17 +30,22 @@ impl MockSource {
     }
 }
 
-/// A source that always fails the cross-contract call (simulates an
-/// unreachable/reverting/malicious source that cannot even return data).
-#[contract]
-pub struct RevertingSource;
+mod reverting_source {
+    use super::*;
 
-#[contractimpl]
-impl RevertingSource {
-    pub fn get_price(_env: Env) -> SourceReading {
-        panic!("this source is down");
+    /// Simulates an unreachable/reverting source that cannot return data.
+    #[contract]
+    pub struct RevertingSource;
+
+    #[contractimpl]
+    impl RevertingSource {
+        pub fn get_price(_env: Env) -> SourceReading {
+            panic!("this source is down");
+        }
     }
 }
+
+use reverting_source::RevertingSource;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -66,10 +71,20 @@ fn setup(env: &Env) -> (OracleAggregatorContractClient<'_>, Address) {
 }
 
 fn add_mock_source(env: &Env, client: &OracleAggregatorContractClient, weight_bps: u32, price: i128) -> Address {
+    add_mock_source_at_scale(env, client, weight_bps, price, 8)
+}
+
+fn add_mock_source_at_scale(
+    env: &Env,
+    client: &OracleAggregatorContractClient,
+    weight_bps: u32,
+    price: i128,
+    decimals: u32,
+) -> Address {
     let source_id = env.register(MockSource, ());
     let source_client = MockSourceClient::new(env, &source_id);
-    source_client.set_price(&price, &8u32, &env.ledger().timestamp());
-    client.add_source(&source_id, &weight_bps, &8u32);
+    source_client.set_price(&price, &decimals, &env.ledger().timestamp());
+    client.add_source(&source_id, &weight_bps, &decimals);
     source_id
 }
 
@@ -173,6 +188,26 @@ fn test_aggregate_agreeing_sources() {
     assert_eq!(result.sources_rejected_deviant, 0);
     // Median of the three should land on the middle reading.
     assert_eq!(result.price, 100_000_000);
+}
+
+#[test]
+fn test_aggregate_normalizes_mixed_decimals_with_bounded_truncation() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(1_000);
+    let (client, _admin) = setup(&env);
+
+    // All three readings represent 1.234567 at the output scale of 8.
+    // The 10-decimal source has a discarded remainder of 99, which must
+    // truncate toward zero rather than round into the next output unit.
+    add_mock_source_at_scale(&env, &client, 3_000, 1_234_567, 6);
+    add_mock_source_at_scale(&env, &client, 3_000, 123_456_700, 8);
+    add_mock_source_at_scale(&env, &client, 3_000, 12_345_670_099, 10);
+
+    let result = client.aggregate();
+    assert_eq!(result.price, 123_456_700);
+    assert_eq!(result.decimals, 8);
+    assert_eq!(result.sources_used, 3);
 }
 
 #[test]
