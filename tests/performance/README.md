@@ -40,6 +40,7 @@ tests/performance/
 ├── simulation.perf.test.ts            # Simulation path benchmarks
 ├── decoding.perf.test.ts              # Decoding path benchmarks
 ├── transactionConstruction.perf.test.ts# Transaction construction benchmarks
+├── quoteRouting.perf.test.ts        # Quote commitment & routing benchmarks
 └── regressionBudgets.perf.test.ts     # Governance & statistical engine tests
 ```
 
@@ -85,6 +86,15 @@ All budgets are defined in `config/performanceBaselines.ts`.
 | **Soroban Unsigned Tx**       | 25ms | 50ms | 90ms  |  30ms   |      8MB       |
 | **Footprint Assembly & Sign** | 35ms | 70ms | 120ms |  45ms   |      12MB      |
 | **Multi-Operation Envelope**  | 30ms | 60ms | 100ms |  35ms   |      10MB      |
+
+### 5. Quote & Routing Flow
+
+| Operation                          | Mean | P95  |  P99  | Max CPU | Max Heap Delta |
+| :--------------------------------- | :--: | :--: | :---: | :-----: | :------------: |
+| **Quote Commitment Digest**        | 3ms  | 8ms  | 20ms  |  30ms   |      2MB       |
+| **Commitment Validation Gate**     | 3ms  | 8ms  | 15ms  |  30ms   |      2MB       |
+| **Cost Component Enforcement**     | 5ms  | 12ms | 25ms  |  10ms   |      4MB       |
+| **Multi-Hop Path Evaluation**      | 8ms  | 20ms | 40ms  |  15ms   |      6MB       |
 
 ---
 

@@ -11,6 +11,7 @@ This directory contains the complete audit package for the Chen Pilot Soroban sm
 - **STORAGE_MAPS.md** - Detailed storage layout and data structures
 - **AUTHORIZATION_MATRICES.md** - Access control and permission matrices
 - **TEST_EVIDENCE.md** - Test coverage and evidence summary
+- **RELEASE_EVIDENCE.md** - Required evidence before releasing contract changes
 
 ### Contract Documentation
 Each contract has its own audit subdirectory:

@@ -43,3 +43,15 @@ Any modification to thresholds in `tests/performance/config/performanceBaselines
   - `transactionConstruction.multiOperationTx` (Mean: 30ms, P95: 60ms, P99: 100ms, Max CPU: 35ms, Max Heap Delta: 10MB)
   - `transactionConstruction.swapEnvelope` (Mean: 40ms, P95: 80ms, P99: 140ms, Max CPU: 50ms, Max Heap Delta: 12MB)
 - **Rationale**: Initial establishment of regression budgets for all 4 critical execution paths as mandated by Issue #688. Budgets were set based on empirical microbenchmarking with 20 iterations and 3 warmup runs to prevent cold JIT distortion and enforce tight tail latency bounds.
+
+### [1.1.0] - 2026-12-19
+
+- **Issue Reference**: quote/routing benchmark coverage batch
+- **Author**: Devin
+- **Status**: APPROVED
+- **Paths Added**:
+  - `quoteRouting.quoteDigest` (Mean: 3ms, P95: 8ms, P99: 20ms, Max CPU: 30ms, Max Heap Delta: 2MB)
+  - `quoteRouting.commitmentValidation` (Mean: 3ms, P95: 8ms, P99: 15ms, Max CPU: 30ms, Max Heap Delta: 2MB)
+  - `quoteRouting.costComponentEnforcement` (Mean: 5ms, P95: 12ms, P99: 25ms, Max CPU: 10ms, Max Heap Delta: 4MB)
+  - `quoteRouting.pathEvaluation` (Mean: 8ms, P95: 20ms, P99: 40ms, Max CPU: 15ms, Max Heap Delta: 6MB)
+- **Rationale**: Initial establishment of regression budgets for the SDK-facing quote commitment and multi-hop routing paths (`src/domain/quotes`, `src/domain/routing`), which execute on every swap/bridge approval and submission. Budgets were pinned from empirical microbenchmarking (50 iterations, 5 warmup) on the development workstation; latency bounds are intentionally generous versus measured values (~1-3ms mean) to tolerate CI jitter while still catching order-of-magnitude regressions. CPU budgets reflect whole-callback measurement of batched iterations (20 digest ops per sample).

@@ -4,6 +4,7 @@ use crate::config::FuzzConfig;
 use crate::minimizer::minimize_sequence;
 use crate::prng::DeterministicPrng;
 use crate::report::format_failure_report;
+use crate::retained::{retain_case, RetainedCase};
 use crate::trace::{LedgerSnapshot, TraceHistory, TraceStep};
 use std::fmt::Debug;
 
@@ -15,6 +16,15 @@ pub trait DifferentialStateMachine: Sized {
 
     /// Contract name for reporting.
     fn name(&self) -> &'static str;
+
+    /// Cargo package name used as the corpus key for retained fuzz cases.
+    ///
+    /// Defaults to `name()`; contract test harnesses should override with
+    /// `env!("CARGO_PKG_NAME")` so the corpus file matches the package that
+    /// CI replays (`cargo test -p <package>`).
+    fn package_name(&self) -> &'static str {
+        self.name()
+    }
 
     /// Initialize a fresh reference model and Soroban contract environment.
     fn setup(&self, prng: &mut DeterministicPrng) -> (Self::Model, Self::ContractHarness);
@@ -132,6 +142,17 @@ pub fn run_fuzz_campaign<SM: DifferentialStateMachine>(sm: &SM, config: &FuzzCon
                         }
                     }
                     false
+                });
+
+                // Retain the minimized failing case so CI can replay it as a
+                // permanent regression. Best-effort: never masks the panic.
+                retain_case(&RetainedCase {
+                    contract: sm.package_name().to_string(),
+                    seed,
+                    steps: config.steps_per_run,
+                    failing_step: step_idx,
+                    divergence: reason.clone(),
+                    minimized_ops: minimized.iter().map(|op| format!("{:?}", op)).collect(),
                 });
 
                 let report = format_failure_report(

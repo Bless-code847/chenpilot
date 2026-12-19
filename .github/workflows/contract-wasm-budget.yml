@@ -1,0 +1,92 @@
+name: Contract WASM Resource Budget
+
+# Gates WebAssembly resource regressions per contract entrypoint: each
+# contract's release WASM is rebuilt for the PR head and for the base
+# revision, then scripts/repo/check-wasm-budget.mjs fails the check when a
+# contract grows beyond tolerance or loses an exported entrypoint.
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - "scripts/repo/check-wasm-budget.mjs"
+      - "contracts/wasm_budget.json"
+      - ".github/workflows/contract-wasm-budget.yml"
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: "Base ref to compare against (e.g. main)"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  wasm-budget:
+    name: WASM size & entrypoint regression gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Resolve base revision
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_REF="${{ github.base_ref }}"
+          else
+            BASE_REF="${{ github.event.inputs.base_ref || 'main' }}"
+          fi
+          git fetch origin "$BASE_REF" --depth=1
+          BASE_SHA=$(git rev-parse "origin/$BASE_REF")
+          echo "ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+          echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "Comparing against $BASE_REF ($BASE_SHA)"
+
+      - name: Build current WASM artifacts
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/wasm-current-target"
+          cargo build --manifest-path contracts/Cargo.toml --workspace \
+            --release --target wasm32-unknown-unknown
+          mkdir -p "$RUNNER_TEMP/wasm-current"
+          find "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release" \
+            -maxdepth 1 -name "*.wasm" -exec cp {} "$RUNNER_TEMP/wasm-current/" \;
+          echo "── current artifacts ──"
+          ls -lh "$RUNNER_TEMP/wasm-current/"
+
+      - name: Build baseline WASM artifacts
+        run: |
+          git worktree add "$RUNNER_TEMP/baseline" "${{ steps.base.outputs.sha }}"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/wasm-baseline-target"
+          cargo build --manifest-path "$RUNNER_TEMP/baseline/contracts/Cargo.toml" \
+            --workspace --release --target wasm32-unknown-unknown
+          mkdir -p "$RUNNER_TEMP/wasm-baseline"
+          find "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release" \
+            -maxdepth 1 -name "*.wasm" -exec cp {} "$RUNNER_TEMP/wasm-baseline/" \;
+          echo "── baseline artifacts ──"
+          ls -lh "$RUNNER_TEMP/wasm-baseline/"
+
+      - name: Gate WASM resource regressions
+        run: |
+          node scripts/repo/check-wasm-budget.mjs \
+            --current "$RUNNER_TEMP/wasm-current" \
+            --baseline "$RUNNER_TEMP/wasm-baseline" \
+            --json "$RUNNER_TEMP/wasm-budget-report.json"
+
+      - name: Upload WASM budget report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-budget-report
+          path: ${{ runner.temp }}/wasm-budget-report.json
+          retention-days: 30

@@ -30,6 +30,9 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Replay retained fuzz cases
+        run: node scripts/replay-fuzz-corpus.mjs
+
       - name: Run Extended Differential Fuzzing
         env:
           FUZZ_MODE: extended
