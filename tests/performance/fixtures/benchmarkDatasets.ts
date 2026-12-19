@@ -264,3 +264,56 @@ export const TRANSACTION_DATASETS = {
     memoText: "Bench multi-op transfer",
   },
 };
+
+// ─── 5. Quote & Routing Datasets ─────────────────────────────────────────────
+
+export const QUOTE_ROUTING_DATASETS = {
+  quoteCommitment: {
+    fromAsset: "XLM",
+    toAsset: "USDC",
+    fromAmount: "100.0000000",
+    toAmount: "12.3456789",
+    route: ["XLM", "USDC"],
+    fees: "0.0000100",
+    // Fixed far-future deadline keeps validateQuoteCommitment deterministic.
+    deadline: 4_000_000_000,
+    network: "Test SDF Network ; September 2015",
+    slippage: 1.0,
+  },
+  costComponents: {
+    values: {
+      priceImpactBps: 35,
+      priceImpactAbsolute: "0.0350000",
+      slippageBps: 50,
+      slippageAbsolute: "0.0617284",
+      protocolFee: "0.0010000",
+      networkFee: "0.0000100",
+      solverSpreadBps: 25,
+      solverSpreadAbsolute: "0.0308642",
+    },
+    limits: {
+      maxPriceImpactBps: 100,
+      maxSlippageBps: 100,
+      maxProtocolFee: "0.0100000",
+      maxNetworkFee: "0.0010000",
+      maxSolverSpreadBps: 50,
+    },
+  },
+  routePath: {
+    sourceAmount: "100.0000000",
+    destinationAmount: "12.3456789",
+    totalFee: "0.0110100",
+    estimatedTime: 4000,
+    nodes: [
+      { asset: { code: "XLM", type: "native", decimals: 7 }, amount: "100.0000000", price: "100" },
+      { asset: { code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", type: "credit_alphanum4", decimals: 7 }, amount: "50.0000000", price: "99" },
+      { asset: { code: "USDT", issuer: "GCQTGZQQ5G4PTM2GL7CDIFKUBIPEC52BROAQIAPW53XBRJVN6ZJVTG6V", type: "credit_alphanum4", decimals: 7 }, amount: "25.0000000", price: "98" },
+      { asset: { code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", type: "credit_alphanum4", decimals: 7 }, amount: "12.3456789", price: "97" },
+    ],
+    edges: [
+      { fromCode: "XLM", toCode: "USDC", price: "0.50000000", liquidity: "1000000.0000000", exchangeId: "dex-1" },
+      { fromCode: "USDC", toCode: "USDT", price: "0.49200000", liquidity: "500000.0000000", exchangeId: "dex-2" },
+      { fromCode: "USDT", toCode: "USDC", price: "0.99850000", liquidity: "750000.0000000", exchangeId: "dex-3" },
+    ],
+  }
+};

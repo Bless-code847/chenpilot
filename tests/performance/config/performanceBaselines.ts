@@ -231,6 +231,46 @@ export const PERFORMANCE_BASELINES = {
       maxMemoryDeltaBytes: 12 * 1024 * 1024,
     } as PerformanceThreshold,
   },
+
+  // ─── 6. Quote & Routing Flow ────────────────────────────────────────────────
+  //
+  // SDK-facing quote commitment verification and multi-hop route evaluation.
+  // These run on the execution hot path (every swap/bridge approval and
+  // submission), so budgets are tighter than the network-bound flows above.
+  quoteRouting: {
+    quoteDigest: {
+      mean: 3,
+      p95: 8,
+      p99: 20,
+      max: 50,
+      maxCpuMs: 30,
+      maxMemoryDeltaBytes: 2 * 1024 * 1024,
+    } as PerformanceThreshold,
+    commitmentValidation: {
+      mean: 3,
+      p95: 8,
+      p99: 15,
+      max: 40,
+      maxCpuMs: 30,
+      maxMemoryDeltaBytes: 2 * 1024 * 1024,
+    } as PerformanceThreshold,
+    costComponentEnforcement: {
+      mean: 5,
+      p95: 12,
+      p99: 25,
+      max: 60,
+      maxCpuMs: 10,
+      maxMemoryDeltaBytes: 4 * 1024 * 1024,
+    } as PerformanceThreshold,
+    pathEvaluation: {
+      mean: 8,
+      p95: 20,
+      p99: 40,
+      max: 100,
+      maxCpuMs: 15,
+      maxMemoryDeltaBytes: 6 * 1024 * 1024,
+    } as PerformanceThreshold,
+  },
 };
 
 /**

@@ -87,6 +87,10 @@ impl DifferentialStateMachine for SwapStateMachine {
         "MultiHopSwap"
     }
 
+    fn package_name(&self) -> &'static str {
+        env!("CARGO_PKG_NAME")
+    }
+
     fn setup(&self, _prng: &mut DeterministicPrng) -> (Self::Model, Self::ContractHarness) {
         let env = Env::default();
         env.mock_all_auths();

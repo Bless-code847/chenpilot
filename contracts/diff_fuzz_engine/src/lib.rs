@@ -10,6 +10,7 @@ pub mod config;
 pub mod minimizer;
 pub mod prng;
 pub mod report;
+pub mod retained;
 pub mod runner;
 pub mod trace;
 
@@ -17,5 +18,6 @@ pub use config::FuzzConfig;
 pub use minimizer::minimize_sequence;
 pub use prng::DeterministicPrng;
 pub use report::format_failure_report;
+pub use retained::{retain_case, RetainedCase};
 pub use runner::{run_fuzz_campaign, DifferentialStateMachine};
 pub use trace::{LedgerSnapshot, TraceHistory, TraceStep};

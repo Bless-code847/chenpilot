@@ -17,6 +17,8 @@ on:
       - ".npmrc"
       - ".github/workflows/release-gates.yml"
       - ".github/workflows/sbom-provenance.yml"
+      - "contracts/**"
+      - "scripts/replay-fuzz-corpus.mjs"
 
 jobs:
   clean-checkout-smoke:
@@ -183,6 +185,9 @@ jobs:
 
       - name: Contract tests
         run: cargo test --manifest-path contracts/Cargo.toml --workspace
+
+      - name: Replay retained fuzz corpus
+        run: node scripts/replay-fuzz-corpus.mjs
 
       - name: Contract artifact reproducibility (#998)
         run: node scripts/repo/check-contract-reproducibility.mjs
