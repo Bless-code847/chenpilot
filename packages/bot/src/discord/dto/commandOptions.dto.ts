@@ -132,3 +132,44 @@ export class CommandOptionValidationError extends Error {
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
+
+/**
+ * Stable, generic user-facing message for each validation error code (#1308).
+ * Deliberately excludes `error.message`, `optionType`, and `receivedValue`:
+ * those are internal diagnostics (and `receivedValue` in particular may
+ * carry whatever a user typed, including something they didn't mean to
+ * share) that must never reach a Discord reply, only the operator-facing
+ * log via {@link describeValidationErrorForOperators}.
+ */
+const USER_FACING_VALIDATION_MESSAGES: Record<CommandOptionValidationErrorCode, string> = {
+  UNSUPPORTED_OPTION_TYPE: "One of the provided options has an unsupported type.",
+  INVALID_OPTION_VALUE: "One of the provided options has an invalid value.",
+  MALFORMED_SUBCOMMAND_STRUCTURE: "The command's subcommand structure is invalid.",
+  MISSING_COMMAND_NAME: "The command could not be identified.",
+};
+
+/**
+ * Maps a validation failure to a stable, field-specific message safe to
+ * send back to Discord: names the affected field (never its value or
+ * declared type) and never includes raw exception text.
+ */
+export function userFacingValidationMessage(error: CommandOptionValidationError): string {
+  const base = USER_FACING_VALIDATION_MESSAGES[error.code] ?? "One of the provided options is invalid.";
+  return error.optionName ? `${base} (field: ${error.optionName})` : base;
+}
+
+/**
+ * Sanitized diagnostic record for operator-facing logs: keeps the code,
+ * field name, and declared/received value *shape* (never the value
+ * itself, which could be user-entered secret material), for debugging
+ * without ever persisting what the user actually typed.
+ */
+export function describeValidationErrorForOperators(
+  error: CommandOptionValidationError
+): Record<string, unknown> {
+  return {
+    code: error.code,
+    optionName: error.optionName,
+    receivedValueType: typeof error.receivedValue,
+  };
+}

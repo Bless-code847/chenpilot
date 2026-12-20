@@ -30,7 +30,9 @@ import {
 import { mapDiscordCommandOptions } from './commandOptionsMapper';
 import {
   CommandOptionValidationError,
+  describeValidationErrorForOperators,
   DiscordCommandDto,
+  userFacingValidationMessage,
 } from './dto/commandOptions.dto';
 
 /**
@@ -295,8 +297,15 @@ export class DiscordAdapter {
       commandDto = mapDiscordCommandOptions(commandName, interaction.options?.data);
     } catch (error) {
       if (error instanceof CommandOptionValidationError) {
+        // Sanitized, stable message to the user (#1308); the raw exception
+        // text, declared type, and received value stay out of the reply
+        // and are only logged in a sanitized shape for operators.
+        console.error(
+          '[DiscordAdapter] Command option validation failed',
+          describeValidationErrorForOperators(error)
+        );
         await interaction.reply({
-          content: `Invalid command options: ${error.message}`,
+          content: userFacingValidationMessage(error),
           ephemeral: true,
         });
         return;
