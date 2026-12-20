@@ -280,6 +280,52 @@ export class BotWorkflowManager {
   }
 
   /**
+   * Create a multisig wallet on the backend once a user has explicitly
+   * confirmed the signer/threshold configuration (#1302). Unlike
+   * {@link checkRiskPolicy}, this never fails open: a network error or
+   * backend rejection is reported back as a recoverable or terminal
+   * outcome rather than silently treated as success, since the caller
+   * must never claim a wallet was created when it wasn't.
+   */
+  async createMultisigWallet(
+    userId: string,
+    platform: "discord" | "telegram",
+    config: { threshold: number; signers: Array<{ key: string; weight: number }> }
+  ): Promise<{ success: boolean; walletId?: string; recoverable?: boolean; error?: string }> {
+    try {
+      const response = await fetch(`${this.backendUrl}/api/multisig/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, platform, ...config }),
+      });
+
+      if (!response.ok) {
+        // 5xx/429 are transient backend conditions; anything else is a
+        // deterministic rejection (bad request, duplicate signer, etc.).
+        const recoverable = response.status >= 500 || response.status === 429;
+        let error = `Backend rejected multisig creation (${response.status})`;
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body?.error) error = body.error;
+        } catch {
+          // Response had no JSON body; keep the generic message.
+        }
+        return { success: false, recoverable, error };
+      }
+
+      const result = (await response.json()) as { walletId: string };
+      return { success: true, walletId: result.walletId };
+    } catch (error) {
+      console.error("Error creating multisig wallet:", error);
+      return {
+        success: false,
+        recoverable: true,
+        error: "Could not reach the backend to create the wallet",
+      };
+    }
+  }
+
+  /**
    * Check if a risk level is allowed for a user based on backend preferences
    */
   async checkRiskPolicy(
